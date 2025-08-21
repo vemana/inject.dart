@@ -1,0 +1,428 @@
+{
+  "assetUri": "asset:inject_example_train/lib/main2.dart",
+  "modules": [
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "ChildModule"
+      },
+      "hasDefaultConstructor": true,
+      "providers": [
+        {
+          "name": "firstListener",
+          "kind": "method",
+          "isProvisionListener": true,
+          "injectedType": {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "FirstListener"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": null,
+            "isNullable": false,
+            "isRequired": false,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": true,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          },
+          "dependencies": []
+        }
+      ]
+    }
+  ],
+  "injectables": [
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "SecondListener"
+      },
+      "constructor": {
+        "name": "",
+        "kind": "constructor",
+        "isProvisionListener": true,
+        "injectedType": {
+          "lookupKey": {
+            "root": {
+              "package": "inject_example_train",
+              "path": "lib/main2.dart",
+              "symbol": "SecondListener"
+            },
+            "qualifier": null,
+            "typeArguments": null,
+            "bound": null
+          },
+          "name": null,
+          "isNullable": false,
+          "isRequired": false,
+          "isNamed": false,
+          "isProvider": false,
+          "isSingleton": false,
+          "isAsynchronous": false,
+          "isAssisted": false,
+          "isConst": false,
+          "isViewModelFactory": false
+        },
+        "dependencies": [
+          {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "Foo"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": "foo",
+            "isNullable": false,
+            "isRequired": true,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": false,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          }
+        ]
+      }
+    },
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "ThirdListener"
+      },
+      "constructor": {
+        "name": "",
+        "kind": "constructor",
+        "isProvisionListener": true,
+        "injectedType": {
+          "lookupKey": {
+            "root": {
+              "package": "inject_example_train",
+              "path": "lib/main2.dart",
+              "symbol": "ThirdListener"
+            },
+            "qualifier": null,
+            "typeArguments": null,
+            "bound": null
+          },
+          "name": null,
+          "isNullable": false,
+          "isRequired": false,
+          "isNamed": false,
+          "isProvider": false,
+          "isSingleton": true,
+          "isAsynchronous": false,
+          "isAssisted": false,
+          "isConst": false,
+          "isViewModelFactory": false
+        },
+        "dependencies": [
+          {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "Bar"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": "bar",
+            "isNullable": false,
+            "isRequired": true,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": false,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          },
+          {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "SecondListener"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": "secondListener",
+            "isNullable": false,
+            "isRequired": true,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": false,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          }
+        ]
+      }
+    },
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "Foo"
+      },
+      "constructor": {
+        "name": "",
+        "kind": "constructor",
+        "isProvisionListener": false,
+        "injectedType": {
+          "lookupKey": {
+            "root": {
+              "package": "inject_example_train",
+              "path": "lib/main2.dart",
+              "symbol": "Foo"
+            },
+            "qualifier": null,
+            "typeArguments": null,
+            "bound": null
+          },
+          "name": null,
+          "isNullable": false,
+          "isRequired": false,
+          "isNamed": false,
+          "isProvider": false,
+          "isSingleton": false,
+          "isAsynchronous": false,
+          "isAssisted": false,
+          "isConst": false,
+          "isViewModelFactory": false
+        },
+        "dependencies": []
+      }
+    },
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "Bar"
+      },
+      "constructor": {
+        "name": "",
+        "kind": "constructor",
+        "isProvisionListener": false,
+        "injectedType": {
+          "lookupKey": {
+            "root": {
+              "package": "inject_example_train",
+              "path": "lib/main2.dart",
+              "symbol": "Bar"
+            },
+            "qualifier": null,
+            "typeArguments": null,
+            "bound": null
+          },
+          "name": null,
+          "isNullable": false,
+          "isRequired": false,
+          "isNamed": false,
+          "isProvider": false,
+          "isSingleton": false,
+          "isAsynchronous": false,
+          "isAssisted": false,
+          "isConst": true,
+          "isViewModelFactory": false
+        },
+        "dependencies": [
+          {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "FooBar"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": "fooBar",
+            "isNullable": false,
+            "isRequired": true,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": false,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          }
+        ]
+      }
+    },
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "FooBar"
+      },
+      "constructor": {
+        "name": "",
+        "kind": "constructor",
+        "isProvisionListener": false,
+        "injectedType": {
+          "lookupKey": {
+            "root": {
+              "package": "inject_example_train",
+              "path": "lib/main2.dart",
+              "symbol": "FooBar"
+            },
+            "qualifier": null,
+            "typeArguments": null,
+            "bound": null
+          },
+          "name": null,
+          "isNullable": false,
+          "isRequired": false,
+          "isNamed": false,
+          "isProvider": false,
+          "isSingleton": true,
+          "isAsynchronous": false,
+          "isAssisted": false,
+          "isConst": false,
+          "isViewModelFactory": false
+        },
+        "dependencies": []
+      }
+    },
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "App"
+      },
+      "constructor": {
+        "name": "",
+        "kind": "constructor",
+        "isProvisionListener": false,
+        "injectedType": {
+          "lookupKey": {
+            "root": {
+              "package": "inject_example_train",
+              "path": "lib/main2.dart",
+              "symbol": "App"
+            },
+            "qualifier": null,
+            "typeArguments": null,
+            "bound": null
+          },
+          "name": null,
+          "isNullable": false,
+          "isRequired": false,
+          "isNamed": false,
+          "isProvider": false,
+          "isSingleton": true,
+          "isAsynchronous": false,
+          "isAssisted": false,
+          "isConst": false,
+          "isViewModelFactory": false
+        },
+        "dependencies": [
+          {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "Foo"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": "foo",
+            "isNullable": false,
+            "isRequired": true,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": false,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          },
+          {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "FooBar"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": "foobar",
+            "isNullable": false,
+            "isRequired": true,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": false,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          }
+        ]
+      }
+    },
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "DisposableListener"
+      },
+      "constructor": {
+        "name": "",
+        "kind": "constructor",
+        "isProvisionListener": false,
+        "injectedType": {
+          "lookupKey": {
+            "root": {
+              "package": "inject_example_train",
+              "path": "lib/main2.dart",
+              "symbol": "DisposableListener"
+            },
+            "qualifier": null,
+            "typeArguments": null,
+            "bound": null
+          },
+          "name": null,
+          "isNullable": false,
+          "isRequired": false,
+          "isNamed": false,
+          "isProvider": false,
+          "isSingleton": true,
+          "isAsynchronous": false,
+          "isAssisted": false,
+          "isConst": false,
+          "isViewModelFactory": false
+        },
+        "dependencies": []
+      }
+    }
+  ],
+  "assistedInjectables": [],
+  "factories": []
+}

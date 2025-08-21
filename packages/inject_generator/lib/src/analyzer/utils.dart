@@ -131,7 +131,8 @@ ElementAnnotation? _getAnnotation(
 ///
 /// Injectability is determined by checking if the class declaration or one of
 /// its constructors is annotated with `@Inject()`.
-bool isInjectableClass(ClassElement clazz) => hasInjectAnnotation(clazz) || clazz.constructors.any(hasInjectAnnotation);
+bool isInjectableClass(ClassElement clazz) =>
+    hasInjectAnnotation(clazz) || clazz.constructors.any(hasInjectAnnotation);
 
 /// Determines if [clazz] is an assisted injectable class.
 ///
@@ -200,9 +201,6 @@ bool isComponentClass(ClassElement clazz) => hasComponentAnnotation(clazz);
 /// Whether [clazz] is annotated with `@module`.
 bool isModuleClass(ClassElement clazz) => _hasAnnotation(clazz, SymbolPath.module);
 
-/// Whether [clazz] is annotated with `@provisionListener`.
-bool isProvisionListenerClass(ClassElement clazz) => hasProvisionListenerAnnotation(clazz);
-
 /// Whether [e] is annotated with `@Component()`.
 bool hasComponentAnnotation(Element e) => _hasAnnotation(e, SymbolPath.component);
 
@@ -252,18 +250,22 @@ ElementAnnotation? getComponentAnnotation(Element e) => _getAnnotation(e, Symbol
 /// Throws if the annotation is missing. It is assumed that the calling code
 /// already verified the existence of the annotation using
 /// [hasAssistedInjectAnnotation].
-ElementAnnotation? getAssistedInjectAnnotation(Element e) => _getAnnotation(e, SymbolPath.assistedInject);
+ElementAnnotation? getAssistedInjectAnnotation(Element e) =>
+    _getAnnotation(e, SymbolPath.assistedInject);
 
 extension DartTypeExtensions on DartType {
   bool get isNullable => nullabilitySuffix == NullabilitySuffix.question;
 
-  bool get isProvider => element?.name == providerClassName && element?.library?.source.uri == Uri.parse(providerPath);
+  bool get isProvider =>
+      element?.name == providerClassName && element?.library?.source.uri == Uri.parse(providerPath);
 
   bool get isViewModelFactory =>
-      alias?.element.name == viewModelFactoryClassName && alias?.element.library.source.uri.toString() == viewModelPath;
+      alias?.element.name == viewModelFactoryClassName &&
+      alias?.element.library.source.uri.toString() == viewModelPath;
 
   bool get isProvisionListener =>
-      element?.name == provisionListenerClassName && element?.library?.source.uri.toString() == provisionListenerPath;
+      element?.name == provisionListenerClassName &&
+      element?.library?.source.uri.toString() == provisionListenerPath;
 }
 
 const providerClassName = 'Provider';

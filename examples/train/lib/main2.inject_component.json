@@ -1,0 +1,77 @@
+{
+  "assetUri": "asset:inject_example_train/lib/main2.dart",
+  "components": [
+    {
+      "clazz": {
+        "package": "inject_example_train",
+        "path": "lib/main2.dart",
+        "symbol": "MainComponent"
+      },
+      "modules": [
+        {
+          "package": "inject_example_train",
+          "path": "lib/main2.dart",
+          "symbol": "ChildModule"
+        }
+      ],
+      "providers": [
+        {
+          "name": "app",
+          "kind": "getter",
+          "isProvisionListener": false,
+          "injectedType": {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "App"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": null,
+            "isNullable": false,
+            "isRequired": false,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": false,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          },
+          "dependencies": []
+        },
+        {
+          "name": "disposableListener",
+          "kind": "getter",
+          "isProvisionListener": true,
+          "injectedType": {
+            "lookupKey": {
+              "root": {
+                "package": "inject_example_train",
+                "path": "lib/main2.dart",
+                "symbol": "DisposableListener"
+              },
+              "qualifier": null,
+              "typeArguments": null,
+              "bound": null
+            },
+            "name": null,
+            "isNullable": false,
+            "isRequired": false,
+            "isNamed": false,
+            "isProvider": false,
+            "isSingleton": false,
+            "isAsynchronous": false,
+            "isAssisted": false,
+            "isConst": false,
+            "isViewModelFactory": false
+          },
+          "dependencies": []
+        }
+      ]
+    }
+  ]
+}

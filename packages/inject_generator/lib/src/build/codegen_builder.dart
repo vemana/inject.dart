@@ -10,6 +10,7 @@ import 'package:code_builder/code_builder.dart';
 import 'package:collection/collection.dart';
 import 'package:dart_style/dart_style.dart';
 import 'package:inject_annotation/inject_annotation.dart';
+import 'package:pub_semver/pub_semver.dart';
 
 import '../analyzer/utils.dart';
 import '../context.dart';
@@ -36,14 +37,18 @@ class InjectCodegenBuilder implements Builder {
       };
 
   @override
-  Future<void> build(BuildStep buildStep) => runInContext<void>(buildStep, () => _buildInContext(buildStep));
+  Future<void> build(BuildStep buildStep) =>
+      runInContext<void>(buildStep, () => _buildInContext(buildStep));
 
   Future<void> _buildInContext(BuildStep buildStep) async {
     // We initially read in our <name>.inject JSON blob, parse it, and
     // use it to generate a "{className}$Component" Dart class for each @component
     // annotation that was processed and put in the summary.
 
-    final summary = await buildStep.readAsString(buildStep.inputId).then(jsonDecode).then(ComponentsSummary.fromJson);
+    final summary = await buildStep
+        .readAsString(buildStep.inputId)
+        .then(jsonDecode)
+        .then(ComponentsSummary.fromJson);
 
     if (summary.components.isEmpty) {
       return;
@@ -69,10 +74,11 @@ class InjectCodegenBuilder implements Builder {
       // graph.debug();
 
       // Add to the file.
-      final (clazz, resolvedDependency) = _ComponentBuilder(summary.assetUri, component, graph).build();
+      final (clazz, resolvedDependencies) =
+          _ComponentBuilder(summary.assetUri, component, graph).build();
 
       target.body.add(clazz);
-      dependencies.addAll(resolvedDependency);
+      dependencies.addAll(resolvedDependencies);
     }
 
     for (final dependency in dependencies) {
@@ -86,8 +92,10 @@ class InjectCodegenBuilder implements Builder {
       }
     }
 
+    target.body.add(_InitBuilder(dependencies).build());
+
     final emitter = DartEmitter.scoped(orderDirectives: true, useNullSafetySyntax: true);
-    final content = DartFormatter(languageVersion: DartFormatter.latestLanguageVersion, pageWidth: 100).format('''
+    final content = DartFormatter(languageVersion: Version.parse('3.6.0')).format('''
       // ignore_for_file: implementation_imports
       ${target.build().accept(emitter).toString()}
       ''');
@@ -107,8 +115,10 @@ class _AssetSummaryReader implements SummaryReader {
   const _AssetSummaryReader(this._buildStep);
 
   @override
-  Future<LibrarySummary> read(String package, String path) =>
-      _buildStep.readAsString(AssetId(package, path)).then(jsonDecode).then(LibrarySummary.fromJson);
+  Future<LibrarySummary> read(String package, String path) => _buildStep
+      .readAsString(AssetId(package, path))
+      .then(jsonDecode)
+      .then(LibrarySummary.fromJson);
 }
 
 class _Variable {
@@ -255,7 +265,8 @@ class _ComponentBuilder {
       moduleVariables[symbolPath] = _Variable(name: paramName, type: moduleType);
     }
 
-    factoryConstructor.body = concreteComponentType.newInstanceNamed('_', factoryBodyExpressions).code;
+    factoryConstructor.body =
+        concreteComponentType.newInstanceNamed('_', factoryBodyExpressions).code;
   }
 
   // Generates the body of the constructor.
@@ -267,7 +278,8 @@ class _ComponentBuilder {
     final body = BlockBuilder();
 
     for (final dependency in _orderedDependencies) {
-      final providerClassName = _providerClassName(dependency.injectedType.lookupKey, private: false);
+      final providerClassName =
+          _providerClassName(dependency.injectedType.lookupKey, private: false);
       final fieldName = providerClassName.decapitalize();
       final providedByComponent = _isProvidedByComponent(dependency.injectedType);
 
@@ -298,7 +310,8 @@ class _ComponentBuilder {
         // - if the dependency is not provided by the component, the _providerClassName must be public
         //   to match with the local variable name
         final argumentByComponent = _isProvidedByComponent(injected);
-        arguments.add(refer(_providerClassName(injected.lookupKey, private: argumentByComponent).decapitalize()));
+        arguments.add(refer(
+            _providerClassName(injected.lookupKey, private: argumentByComponent).decapitalize()));
       }
 
       if (dependency is DependencyProvidedByModule) {
@@ -307,11 +320,15 @@ class _ComponentBuilder {
 
       if (providedByComponent) {
         body.statements.add(
-          refer('_$fieldName').assign(refer('_$providerClassName').newInstance(arguments)).statement,
+          refer('_$fieldName')
+              .assign(refer('_$providerClassName').newInstance(arguments))
+              .statement,
         );
       } else {
         body.statements.add(
-          declareFinal(fieldName).assign(refer('_$providerClassName').newInstance(arguments)).statement,
+          declareFinal(fieldName)
+              .assign(refer('_$providerClassName').newInstance(arguments))
+              .statement,
         );
       }
     }
@@ -323,7 +340,7 @@ class _ComponentBuilder {
   void _generateComponentProviders() {
     for (final provider in graph.providers) {
       final resolved = _orderedDependencies.firstWhereOrNull(
-        (element) => element.injectedType.lookupKey.matchesForInjection(provider.injectedType.lookupKey),
+        (element) => element.injectedType.lookupKey == provider.injectedType.lookupKey,
       );
       if (resolved == null) {
         throw _UnresolvedDependencyForComponentError(
@@ -344,8 +361,8 @@ class _ComponentBuilder {
 
       // Factories are never asynchronous themselves,
       // even if their create method is asynchronous.
-      final asynchronous =
-          resolved is! DependencyProvidedByFactory && provider.injectedType.asynchronous(_orderedDependencies);
+      final asynchronous = resolved is! DependencyProvidedByFactory &&
+          provider.injectedType.asynchronous(_orderedDependencies);
 
       final returnType = _referenceForType(
         libraryUri,
@@ -354,8 +371,9 @@ class _ComponentBuilder {
       );
 
       final providerClassName = _providerClassName(provider.injectedType.lookupKey).decapitalize();
-      final ref =
-          provider.injectedType.isProvider ? refer(providerClassName) : refer('$providerClassName.$_getMethodName()');
+      final ref = provider.injectedType.isProvider
+          ? refer(providerClassName)
+          : refer('$providerClassName.$_getMethodName()');
 
       final method = MethodBuilder()
         ..name = provider.methodName
@@ -374,11 +392,6 @@ class _ComponentBuilder {
       return;
     }
 
-    // First collect provision listeners for this dependency
-    // This ensures listeners are processed before the dependencies they listen for
-    _collectProvisionListenersFor(dep);
-
-    // Then collect dependencies of this dependency
     for (final depDep in dep.dependencies) {
       _collectDependencies(graph.mergedDependencies[depDep.lookupKey]);
     }
@@ -386,59 +399,40 @@ class _ComponentBuilder {
     _orderedDependencies.add(dep);
   }
 
-  // Collects provision listeners for a specific dependency
-  void _collectProvisionListenersFor(ResolvedDependency dep) {
-    // Get all provision listeners that apply to this dependency
-    final applicableListeners = graph.provisionListeners.where((listener) {
-      final listenerType = listener.typeParameter;
-
-      // If typeParameter is null or dynamic, the listener applies to all dependencies
-      if (listenerType == null || listenerType.root.symbol == 'dynamic') {
-        return true;
-      }
-
-      // Exact match
-      if (listenerType == dep.injectedType.lookupKey) {
-        return true;
-      }
-
-      // Check if listenerType matches the superclass of depType
-      if (dep.injectedType.lookupKey.superclass != null && listenerType == dep.injectedType.lookupKey.superclass) {
-        return true;
-      }
-
-      // Check if listenerType matches any of the interfaces implemented by depType
-      if (dep.injectedType.lookupKey.interfaces != null &&
-          dep.injectedType.lookupKey.interfaces!.any((interface) => listenerType == interface)) {
-        return true;
-      }
-
-      return false;
-    });
-
-    // Process each applicable listener
-    for (final listener in applicableListeners) {
-      final listenerDep = graph.mergedDependencies[listener.constructor.injectedType.lookupKey];
-      if (listenerDep != null) {
-        // Process the listener's dependencies first
-        for (final listenerDepDep in listenerDep.dependencies) {
-          _collectDependencies(graph.mergedDependencies[listenerDepDep.lookupKey]);
-        }
-
-        // Then add the listener itself
-        if (!_orderedDependencies.contains(listenerDep)) {
-          _orderedDependencies.add(listenerDep);
-        }
-      }
-    }
-  }
-
   // Returns true if the dependency is provided by this component.
   // Means when the component itself has a @inject annotation on a field with the same type.
   bool _isProvidedByComponent(InjectedType injectedType) =>
-      graph.providers
-          .firstWhereOrNull((element) => element.injectedType.lookupKey.matchesForInjection(injectedType.lookupKey)) !=
+      graph.providers.firstWhereOrNull(
+          (element) => element.injectedType.lookupKey == injectedType.lookupKey) !=
       null;
+}
+
+class _InitBuilder {
+  final Set<ResolvedDependency> dependencies;
+  late final MethodBuilder method;
+
+  _InitBuilder(this.dependencies) {
+    method = MethodBuilder();
+  }
+
+  /// Return a method like this
+  ///
+  /// Note that the initialization has to
+  ///
+  /// void init() {
+  ///   // create each instance of ProvisionListener and add it to a List, PL.
+  ///   // Every future injection will get notified to each member of PL.
+  /// }
+  ///
+  ///
+  Method build() {
+    // Create code for the init() method described in the doc;
+    // Application code will start by calling init().
+
+    // OTHER APPROACHES (compared to init() method) are POSSIBLE. THIS IS JUST DESCRIBING
+    // SEMANTICS OF THE PROVISION LISTENERS.
+    return null;
+  }
 }
 
 /// Generates code for a [Provider] class for the [dependency].
@@ -492,10 +486,14 @@ class _ProviderBuilder {
     _generateConstructor();
 
     var asynchronous = switch (dependency) {
-      DependencyProvidedByModule() => _buildProvidedByModule(dependency as DependencyProvidedByModule),
-      DependencyProvidedByInjectable() => _buildProvidedByInjectable(dependency as DependencyProvidedByInjectable),
-      DependencyProvidedByFactory() => _buildProvidedByFactory(dependency as DependencyProvidedByFactory),
-      DependencyProvidedByViewModel() => _buildProvidedByViewModel(dependency as DependencyProvidedByViewModel),
+      DependencyProvidedByModule() =>
+        _buildProvidedByModule(dependency as DependencyProvidedByModule),
+      DependencyProvidedByInjectable() =>
+        _buildProvidedByInjectable(dependency as DependencyProvidedByInjectable),
+      DependencyProvidedByFactory() =>
+        _buildProvidedByFactory(dependency as DependencyProvidedByFactory),
+      DependencyProvidedByViewModel() =>
+        _buildProvidedByViewModel(dependency as DependencyProvidedByViewModel),
     };
 
     asynchronous = asynchronous || dependency.injectedType.isAsynchronous;
@@ -532,7 +530,7 @@ class _ProviderBuilder {
     final seen = <LookupKey>[];
     for (final injected in dependency.dependencies.where((dep) => !dep.isAssisted)) {
       final resolved = dependencies.firstWhereOrNull(
-        (element) => element.injectedType.lookupKey.matchesForInjection(injected.lookupKey),
+        (element) => element.injectedType.lookupKey == injected.lookupKey,
       );
       if (resolved == null) {
         throw _UnresolvedDependencyForProviderError(
@@ -596,7 +594,8 @@ class _ProviderBuilder {
     final (positionalArguments, namedArguments, asynchronous) =
         _extractArgs(dep, (injected) => _checkForNullabilityMismatch(injected, dep.moduleClass));
 
-    var provider = refer('$_moduleFieldName.${dep.methodName}').call(positionalArguments, namedArguments);
+    var provider =
+        refer('$_moduleFieldName.${dep.methodName}').call(positionalArguments, namedArguments);
 
     if (dep.injectedType.isAsynchronous) {
       provider = provider.awaited;
@@ -626,8 +625,10 @@ class _ProviderBuilder {
 
     final (positionalArguments, namedArguments, asynchronous) = _extractArgs(dep);
     var provider = dep.injectedType.isConst && positionalArguments.isEmpty && namedArguments.isEmpty
-        ? _referenceForKey(libraryUri, dep.injectedType.lookupKey).constInstance(positionalArguments, namedArguments)
-        : _referenceForKey(libraryUri, dep.injectedType.lookupKey).newInstance(positionalArguments, namedArguments);
+        ? _referenceForKey(libraryUri, dep.injectedType.lookupKey)
+            .constInstance(positionalArguments, namedArguments)
+        : _referenceForKey(libraryUri, dep.injectedType.lookupKey)
+            .newInstance(positionalArguments, namedArguments);
 
     if (isSingleton) {
       provider = refer(_singletonFieldName).assignNullAware(provider);
@@ -688,7 +689,8 @@ class _ProviderBuilder {
           (b) => b
             ..named = true
             ..name = 'init'
-            ..type = _referenceForKey(libraryUri, dep.createdType)._toViewModelInitializer(isNullable: true),
+            ..type = _referenceForKey(libraryUri, dep.createdType)
+                ._toViewModelInitializer(isNullable: true),
         ),
         Parameter(
           (b) => b
@@ -757,7 +759,7 @@ class _ProviderBuilder {
   /// check whether the nullability of the injected and resolved types match
   void _checkForNullabilityMismatch(InjectedType injected, SymbolPath requestedBy) {
     final resolved =
-        dependencies.firstWhere((dep) => dep.injectedType.lookupKey.matchesForInjection(injected.lookupKey));
+        dependencies.firstWhere((dep) => dep.injectedType.lookupKey == injected.lookupKey);
     final resolvedIsNullable = resolved.injectedType.isNullable;
     final injectedIsNullable = injected.isNullable;
     if (!injectedIsNullable && resolvedIsNullable) {
@@ -854,7 +856,7 @@ class _FactoryBuilder {
 
       if (!isSeen && !isAssisted) {
         final resolved = dependencies.firstWhereOrNull(
-          (element) => element.injectedType.lookupKey.matchesForInjection(injected.lookupKey),
+          (element) => element.injectedType.lookupKey == injected.lookupKey,
         );
         if (resolved == null) {
           throw _UnresolvedDependencyForFactoryError(
@@ -937,7 +939,9 @@ class _FactoryBuilder {
     }
 
     // generate the body of the create method
-    final body = dependency.createdType.injectedType.isConst && positionalArguments.isEmpty && namedArguments.isEmpty
+    final body = dependency.createdType.injectedType.isConst &&
+            positionalArguments.isEmpty &&
+            namedArguments.isEmpty
         ? createdType.constInstance(positionalArguments, namedArguments)
         : createdType.newInstance(positionalArguments, namedArguments);
     createMethod.body = body.code;
@@ -956,7 +960,8 @@ class _FactoryBuilder {
 String _providerClassName(LookupKey key, {bool private = true}) =>
     '${private ? '_' : ''}${key.toClassName()}\$Provider';
 
-String _factoryClassName(LookupKey key, {bool private = true}) => '${private ? '_' : ''}${key.toClassName()}\$Factory';
+String _factoryClassName(LookupKey key, {bool private = true}) =>
+    '${private ? '_' : ''}${key.toClassName()}\$Factory';
 
 TypeReference _referenceForType(
   Uri libraryUri,
@@ -1009,7 +1014,7 @@ extension _ResolvedDependencyExtension on ResolvedDependency {
         .where((dep) => !dep.isAssisted)
         .map(
           (dep) => knownDependencies.firstWhereOrNull(
-            (element) => dep.lookupKey.matchesForInjection(element.injectedType.lookupKey),
+            (element) => dep.lookupKey == element.injectedType.lookupKey,
           ),
         )
         .any((dep) => dep?.asynchronous(knownDependencies) ?? false);
@@ -1125,8 +1130,8 @@ void _logNullabilityMismatchDependency({
     _ => resolved.injectedType.lookupKey.root,
   };
 
-  builderContext.rawLogger
-      .severe('''Could not find a way to provide "$dependencyClassName" which is injected in "${requestedBy.symbol}".
+  builderContext.rawLogger.severe(
+      '''Could not find a way to provide "$dependencyClassName" which is injected in "${requestedBy.symbol}".
 
 The injected type was found, but the provided type is nullable, while the injected type is not.
 
@@ -1162,7 +1167,8 @@ class _UnresolvedDependencyForComponentError extends Error {
         pathToInjected = injected.root.toAbsoluteUri().removeFragment();
 
   @override
-  String toString() => '''Could not find a way to provide "$dependencyClassName" for component "$componentClassName".
+  String toString() =>
+      '''Could not find a way to provide "$dependencyClassName" for component "$componentClassName".
 
 To fix this, check that at least one of the following is true:
 
@@ -1197,7 +1203,8 @@ class _UnresolvedDependencyForProviderError extends Error {
         pathToInjected = injected.root.toAbsoluteUri().removeFragment();
 
   @override
-  String toString() => '''Could not find a way to provide "$dependencyClassName" for class "$requestedByClassName".
+  String toString() =>
+      '''Could not find a way to provide "$dependencyClassName" for class "$requestedByClassName".
 
 To fix this, check that at least one of the following is true:
 

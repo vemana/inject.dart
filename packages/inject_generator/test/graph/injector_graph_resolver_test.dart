@@ -28,6 +28,7 @@ void main() {
                   ProviderSummary(
                     'provideFoo',
                     ProviderKind.method,
+                    /*isProvisionListener=*/ true,
                     InjectedType(
                       LookupKey(
                         SymbolPath.parseAbsoluteUri(

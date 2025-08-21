@@ -20,11 +20,6 @@ ComponentSummary _$ComponentSummaryFromJson(Map<String, dynamic> json) =>
                   .map((e) => SymbolPath.fromJson(e as Map<String, dynamic>))
                   .toList()),
           $checkedConvert(
-              'provisionListeners',
-              (v) => (v as List<dynamic>)
-                  .map((e) => SymbolPath.fromJson(e as Map<String, dynamic>))
-                  .toList()),
-          $checkedConvert(
               'providers',
               (v) => (v as List<dynamic>).map(
                   (e) => ProviderSummary.fromJson(e as Map<String, dynamic>))),
@@ -37,7 +32,6 @@ Map<String, dynamic> _$ComponentSummaryToJson(ComponentSummary instance) =>
     <String, dynamic>{
       'clazz': instance.clazz,
       'modules': instance.modules,
-      'provisionListeners': instance.provisionListeners,
       'providers': instance.providers,
     };
 
@@ -126,14 +120,6 @@ LibrarySummary _$LibrarySummaryFromJson(Map<String, dynamic> json) =>
                           ModuleSummary.fromJson(e as Map<String, dynamic>))
                       .toList() ??
                   const []),
-          provisionListeners: $checkedConvert(
-              'provisionListeners',
-              (v) =>
-                  (v as List<dynamic>?)
-                      ?.map((e) => ProvisionListenerSummary.fromJson(
-                          e as Map<String, dynamic>))
-                      .toList() ??
-                  const []),
           injectables: $checkedConvert(
               'injectables',
               (v) =>
@@ -167,7 +153,6 @@ Map<String, dynamic> _$LibrarySummaryToJson(LibrarySummary instance) =>
     <String, dynamic>{
       'assetUri': instance.assetUri.toString(),
       'modules': instance.modules,
-      'provisionListeners': instance.provisionListeners,
       'injectables': instance.injectables,
       'assistedInjectables': instance.assistedInjectables,
       'factories': instance.factories,
@@ -230,6 +215,7 @@ ProviderSummary _$ProviderSummaryFromJson(Map<String, dynamic> json) =>
         final val = ProviderSummary(
           $checkedConvert('name', (v) => v as String),
           $checkedConvert('kind', (v) => $enumDecode(_$ProviderKindEnumMap, v)),
+          $checkedConvert('isProvisionListener', (v) => v as bool),
           $checkedConvert('injectedType',
               (v) => InjectedType.fromJson(v as Map<String, dynamic>)),
           dependencies: $checkedConvert(
@@ -247,6 +233,7 @@ Map<String, dynamic> _$ProviderSummaryToJson(ProviderSummary instance) =>
     <String, dynamic>{
       'name': instance.name,
       'kind': _$ProviderKindEnumMap[instance.kind]!,
+      'isProvisionListener': instance.isProvisionListener,
       'injectedType': instance.injectedType,
       'dependencies': instance.dependencies,
     };

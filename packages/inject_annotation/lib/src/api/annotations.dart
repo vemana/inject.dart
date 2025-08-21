@@ -4,8 +4,6 @@
 
 import 'package:meta/meta.dart';
 
-import 'provision_listener.dart';
-
 /// Annotates an abstract class used as a blueprint to generate an component.
 ///
 /// For example:
@@ -42,15 +40,10 @@ class Component {
   /// Each [Type] must be a `class` definition annotated with [module].
   final List<Type> modules;
 
-  /// Modules supplying providers for the component.
-  ///
-  /// Each [Type] must be a `class` definition annotated with [provisionListener].
-  final List<Type> provisionListeners;
-
   // ignore: public_member_api_docs
-  const factory Component({List<Type> modules, List<Type> provisionListeners}) = Component._;
+  const factory Component({List<Type> modules}) = Component._;
 
-  const Component._({this.modules = const <Type>[], this.provisionListeners = const <Type>[]});
+  const Component._({this.modules = const <Type>[]});
 }
 
 /// An annotation to mark something as an [Component] with no included modules.

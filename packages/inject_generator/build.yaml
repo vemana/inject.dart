@@ -15,10 +15,11 @@ builders:
     build_to: source
 
 # build step to regenerate json serializable code
-# also enable package inports in pubspec.yaml 
+# also enable package inports in pubspec.yaml
 #targets:
 #  $default:
 #    builders:
 #      json_serializable:
+#        enabled: true
 #        options:
 #          checked: true

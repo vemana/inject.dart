@@ -11,7 +11,6 @@ part of '../graph.dart';
 class ComponentGraphResolver {
   final ComponentSummary _componentSummary;
   final List<SymbolPath> _modules;
-  final List<SymbolPath> _provisionListeners;
   final List<ProviderSummary> _providers;
   final SummaryReader _reader;
 
@@ -21,7 +20,6 @@ class ComponentGraphResolver {
   /// Create a new resolver that uses a [SummaryReader].
   ComponentGraphResolver(this._reader, this._componentSummary)
       : _modules = _componentSummary.modules,
-        _provisionListeners = _componentSummary.provisionListeners,
         _providers = _componentSummary.providers;
 
   Future<LibrarySummary> _readFromPath(
@@ -78,7 +76,8 @@ class ComponentGraphResolver {
     // already been built from the [InjectSummaryBuilder]. We then lookup the specific
     // module summary from the library summary.
     final modulesToLoad = _modules.map<Future<ModuleSummary?>>((module) async {
-      final moduleSummaries = (await _readFromPath(module, requestedBy: _componentSummary.clazz)).modules;
+      final moduleSummaries =
+          (await _readFromPath(module, requestedBy: _componentSummary.clazz)).modules;
 
       final first = moduleSummaries.firstWhereOrNull(
         (s) => s.clazz == module,
@@ -93,26 +92,6 @@ class ComponentGraphResolver {
       return first;
     });
     final allModules = (await Future.wait<ModuleSummary?>(modulesToLoad)).nonNulls;
-
-    // same for provision listeners ...
-    final provisionListenersToLoad =
-        _provisionListeners.map<Future<ProvisionListenerSummary?>>((provisionListener) async {
-      final provisionListenerSummaries =
-          (await _readFromPath(provisionListener, requestedBy: _componentSummary.clazz)).provisionListeners;
-
-      final first = provisionListenerSummaries.firstWhereOrNull(
-        (s) => s.clazz == provisionListener,
-      );
-
-      if (first == null) {
-        builderContext.rawLogger.severe(
-          'Failed to locate summary for provision listener ${provisionListener.toAbsoluteUri()} ',
-          'specified in component ${_componentSummary.clazz.symbol}.',
-        );
-      }
-      return first;
-    });
-    final allProvisionListeners = (await Future.wait<ProvisionListenerSummary?>(provisionListenersToLoad)).nonNulls;
 
     final providersByModules = <LookupKey, DependencyProvidedByModule>{};
     final providersByInjectables = <LookupKey, DependencyProvidedByInjectable>{};
@@ -147,7 +126,8 @@ class ComponentGraphResolver {
       if (!key.root.isGlobal) {
         final lib = await _readFromPath(key.root, requestedBy: requestedBy);
 
-        for (final injectable in lib.injectables.where((injectable) => injectable.clazz == key.root)) {
+        for (final injectable
+            in lib.injectables.where((injectable) => injectable.clazz == key.root)) {
           providersByInjectables[key] = DependencyProvidedByInjectable(
             injectable.constructor.injectedType,
             injectable.constructor.dependencies,
@@ -169,8 +149,9 @@ class ComponentGraphResolver {
           );
 
           if (injectableSummary != null) {
-            final dependencies =
-                injectableSummary.constructor.dependencies.where((dependency) => !dependency.isAssisted).toList();
+            final dependencies = injectableSummary.constructor.dependencies
+                .where((dependency) => !dependency.isAssisted)
+                .toList();
 
             providersByFactory[key] = DependencyProvidedByFactory(
               InjectedType(key),
@@ -233,13 +214,6 @@ class ComponentGraphResolver {
       );
     }
 
-    for (final provisionListener in allProvisionListeners) {
-      await addInjectableIfExists(
-        provisionListener.constructor.injectedType.lookupKey,
-        requestedBy: provisionListener.clazz,
-      );
-    }
-
     // Combined dependencies provided by injectables with those provided by
     // modules, giving modules a higher precedence.
     final mergedDependencies = <LookupKey, ResolvedDependency>{}
@@ -266,7 +240,6 @@ class ComponentGraphResolver {
       List<ModuleSummary>.unmodifiable(allModules),
       List<ComponentProvider>.unmodifiable(componentProviders),
       Map<LookupKey, ResolvedDependency>.unmodifiable(mergedDependencies),
-      allProvisionListeners,
     );
   }
 
@@ -297,7 +270,8 @@ class ComponentGraphResolver {
         if (hasCycle) {
           final cycle = chain.sublist(chain.indexOf(parent));
           if (cycles.add(Cycle(cycle))) {
-            final formattedCycle = cycle.map((s) => '  (${s.toPrettyString()} from ${s.root.path})').join('\n');
+            final formattedCycle =
+                cycle.map((s) => '  (${s.toPrettyString()} from ${s.root.path})').join('\n');
             builderContext.rawLogger.severe('Detected dependency cycle:\n$formattedCycle');
           }
         } else {
@@ -328,7 +302,10 @@ class DependencyEdge {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is DependencyEdge && runtimeType == other.runtimeType && from == other.from && to == other.to;
+      other is DependencyEdge &&
+          runtimeType == other.runtimeType &&
+          from == other.from &&
+          to == other.to;
 
   @override
   int get hashCode => from.hashCode ^ to.hashCode;

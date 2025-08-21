@@ -24,8 +24,8 @@ class SymbolPath implements Comparable<SymbolPath> {
   static const SymbolPath module = SymbolPath._standard('Module');
 
   /// Path to the `@ProvisionListener` annotation.
-  static const SymbolPath provisionListener =
-      SymbolPath('inject_annotation', 'lib/src/api/provision_listener.dart', 'ProvisionListener');
+  static const SymbolPath provisionListener = SymbolPath(
+      'inject_annotation', 'lib/src/api/provision_listener.dart', 'ProvisionListenerAnnotation');
 
   /// Path to the `@Inject` annotation.
   static const SymbolPath inject = SymbolPath._standard('Inject');

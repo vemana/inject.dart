@@ -17,7 +17,6 @@ import 'utils.dart';
 /// - [visitAssistedFactory]: Classes or constructors annotated with `@assistedFactory`.
 /// - [visitComponent]: Classes annotated with `@component`.
 /// - [visitModule]: Classes annotated with `@module`.
-/// - [visitProvisionListener]: Classes annotated with `@provisionListener`.
 abstract class InjectLibraryVisitor {
   const InjectLibraryVisitor();
 
@@ -54,14 +53,10 @@ abstract class InjectLibraryVisitor {
   void visitComponent(
     ClassElement clazz,
     List<SymbolPath> modules,
-    List<SymbolPath> provisionListeners,
   );
 
   /// Called when [clazz] is annotated with `@module`.
   void visitModule(ClassElement clazz);
-
-  /// Called when [clazz] is annotated with `@provisionListener`
-  void visitProvisionListener(ClassElement clazz);
 }
 
 class _LibraryVisitor extends RecursiveElementVisitor<void> {
@@ -76,7 +71,6 @@ class _LibraryVisitor extends RecursiveElementVisitor<void> {
     var isAssistedFactory = false;
     var isComponent = false;
     var isModule = false;
-    var isProvisionListener = false;
 
     var count = 0;
     if (isInjectableClass(element)) {
@@ -99,10 +93,6 @@ class _LibraryVisitor extends RecursiveElementVisitor<void> {
       isModule = true;
       count++;
     }
-    if (isProvisionListenerClass(element)) {
-      isProvisionListener = true;
-      count++;
-    }
 
     if (count > 1) {
       final types = [
@@ -111,7 +101,6 @@ class _LibraryVisitor extends RecursiveElementVisitor<void> {
         isAssistedFactory ? 'assistedFactory' : null,
         isComponent ? 'component' : null,
         isModule ? 'module' : null,
-        isProvisionListener ? 'provisionListener' : null,
       ].nonNulls;
 
       throw StateError(
@@ -127,7 +116,8 @@ class _LibraryVisitor extends RecursiveElementVisitor<void> {
 
     if (isInjectable) {
       final singleton = isSingletonClass(element);
-      final asynchronous = hasAsynchronousAnnotation(element) || element.constructors.any(hasAsynchronousAnnotation);
+      final asynchronous =
+          hasAsynchronousAnnotation(element) || element.constructors.any(hasAsynchronousAnnotation);
       if (asynchronous) {
         throw StateError(
           constructMessage(
@@ -152,7 +142,8 @@ class _LibraryVisitor extends RecursiveElementVisitor<void> {
           ),
         );
       }
-      final asynchronous = hasAsynchronousAnnotation(element) || element.constructors.any(hasAsynchronousAnnotation);
+      final asynchronous =
+          hasAsynchronousAnnotation(element) || element.constructors.any(hasAsynchronousAnnotation);
       if (asynchronous) {
         throw StateError(
           constructMessage(
@@ -167,13 +158,10 @@ class _LibraryVisitor extends RecursiveElementVisitor<void> {
       _injectLibraryVisitor.visitAssistedFactory(element);
     } else if (isModule) {
       _injectLibraryVisitor.visitModule(element);
-    } else if (isProvisionListener) {
-      _injectLibraryVisitor.visitProvisionListener(element);
     } else if (isComponent) {
       _injectLibraryVisitor.visitComponent(
         element,
         _extractAnnotationParameter(element, parameterName: 'modules'),
-        _extractAnnotationParameter(element, parameterName: 'provisionListeners'),
       );
     }
     return;
@@ -243,7 +231,8 @@ class _AnnotatedClassVisitor extends GeneralizingElementVisitor<void> {
   // - true, if it is a module and has the `@provides` annotation
   bool _isProvider(ExecutableElement element) {
     if (_classVisitor.isForComponent) {
-      return (hasInjectAnnotation(element) || element.isAbstract) && !hasProvidesAnnotation(element);
+      return (hasInjectAnnotation(element) || element.isAbstract) &&
+          !hasProvidesAnnotation(element);
     } else {
       return hasProvidesAnnotation(element);
     }

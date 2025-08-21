@@ -8,12 +8,10 @@ import 'dart:convert';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
-import 'package:collection/collection.dart';
 
 import '../analyzer/utils.dart';
 import '../analyzer/visitors.dart';
 import '../context.dart';
-import '../source/lookup_key.dart';
 import '../source/symbol_path.dart';
 import '../summary.dart';
 import 'builder_utils.dart';
@@ -32,7 +30,8 @@ class InjectSummaryBuilder implements Builder {
       };
 
   @override
-  Future<void> build(BuildStep buildStep) => runInContext<void>(buildStep, () => _buildInContext(buildStep));
+  Future<void> build(BuildStep buildStep) =>
+      runInContext<void>(buildStep, () => _buildInContext(buildStep));
 
   Future<void> _buildInContext(BuildStep buildStep) async {
     final resolver = buildStep.resolver;
@@ -59,21 +58,20 @@ class InjectSummaryBuilder implements Builder {
 
     final components = <ComponentSummary>[];
     final modules = <ModuleSummary>[];
-    final provisionListeners = <ProvisionListenerSummary>[];
     final injectables = <InjectableSummary>[];
     final assistedInjectables = <InjectableSummary>[];
     final factories = <FactorySummary>[];
     _SummaryBuilderVisitor(
       components,
       modules,
-      provisionListeners,
       injectables,
       assistedInjectables,
       factories,
     ).visitLibrary(lib);
 
     if (components.isNotEmpty) {
-      final componentsSummary = ComponentsSummary(SymbolPath.toAssetUri(lib.source.uri), components: components);
+      final componentsSummary =
+          ComponentsSummary(SymbolPath.toAssetUri(lib.source.uri), components: components);
       final content = _componentsSummaryToJson(componentsSummary);
       await saveContent(
         buildStep,
@@ -84,14 +82,12 @@ class InjectSummaryBuilder implements Builder {
     }
 
     if (modules.isNotEmpty ||
-        provisionListeners.isNotEmpty ||
         injectables.isNotEmpty ||
         assistedInjectables.isNotEmpty ||
         factories.isNotEmpty) {
       final librarySummary = LibrarySummary(
         SymbolPath.toAssetUri(lib.source.uri),
         modules: modules,
-        provisionListeners: provisionListeners,
         injectables: injectables,
         assistedInjectables: assistedInjectables,
         factories: factories,
@@ -106,8 +102,8 @@ class InjectSummaryBuilder implements Builder {
     }
   }
 
-  bool _hasInjectImports(LibraryElement library) => library.nonCoreImports
-      .any((lib) => lib.source.uri.toString() == 'package:inject_annotation/inject_annotation.dart');
+  bool _hasInjectImports(LibraryElement library) => library.nonCoreImports.any(
+      (lib) => lib.source.uri.toString() == 'package:inject_annotation/inject_annotation.dart');
 }
 
 extension NonCoreImports on LibraryElement {
@@ -122,7 +118,6 @@ extension NonCoreImports on LibraryElement {
 class _SummaryBuilderVisitor extends InjectLibraryVisitor {
   final List<ComponentSummary> _components;
   final List<ModuleSummary> _modules;
-  final List<ProvisionListenerSummary> _provisionListeners;
   final List<InjectableSummary> _injectables;
   final List<InjectableSummary> _assistedInjectables;
   final List<FactorySummary> _factories;
@@ -130,7 +125,6 @@ class _SummaryBuilderVisitor extends InjectLibraryVisitor {
   const _SummaryBuilderVisitor(
     this._components,
     this._modules,
-    this._provisionListeners,
     this._injectables,
     this._assistedInjectables,
     this._factories,
@@ -318,7 +312,6 @@ class _SummaryBuilderVisitor extends InjectLibraryVisitor {
   void visitComponent(
     ClassElement clazz,
     List<SymbolPath> modules,
-    List<SymbolPath> provisionListeners,
   ) {
     final visitor = _ProviderSummaryVisitor(true)..visitClass(clazz);
     if (visitor._providers.isEmpty) {
@@ -333,7 +326,6 @@ class _SummaryBuilderVisitor extends InjectLibraryVisitor {
     final summary = ComponentSummary(
       getSymbolPath(clazz.thisType),
       modules,
-      provisionListeners,
       visitor._providers,
     );
     _components.add(summary);
@@ -370,87 +362,6 @@ class _SummaryBuilderVisitor extends InjectLibraryVisitor {
       visitor._providers,
     );
     _modules.add(summary);
-  }
-
-  @override
-  void visitProvisionListener(ClassElement clazz) {
-    final classIsAnnotated = hasProvisionListenerAnnotation(clazz);
-    final annotatedConstructors = clazz.constructors.where(hasProvisionListenerAnnotation);
-
-    if (classIsAnnotated && annotatedConstructors.isNotEmpty) {
-      throw StateError(
-        constructMessage(
-          builderContext.buildStep.inputId,
-          clazz,
-          'has @provisionListener annotation on both the class and on one of the '
-          'constructors. Please annotate one or the other, but not both.',
-        ),
-      );
-    }
-
-    if (classIsAnnotated && clazz.constructors.length > 1) {
-      throw StateError(
-        constructMessage(
-          builderContext.buildStep.inputId,
-          clazz,
-          'has more than one constructor. Please annotate one of the '
-          'constructors instead of the class.',
-        ),
-      );
-    }
-
-    if (annotatedConstructors.length > 1) {
-      throw StateError(
-        constructMessage(
-          builderContext.buildStep.inputId,
-          clazz,
-          'no more than one constructor may be annotated with @provisionListener.',
-        ),
-      );
-    }
-
-    ProviderSummary constructorSummary;
-    if (annotatedConstructors.length == 1) {
-      // Use the explicitly annotated constructor.
-      final constructor = annotatedConstructors.single;
-      constructorSummary = _createConstructorProviderSummary(
-        constructor,
-        true,
-        false,
-        constructor.isConst,
-      );
-    } else {
-      // This is the case of a default or an only constructor.
-      final constructor = clazz.constructors.single;
-      constructorSummary = _createConstructorProviderSummary(
-        constructor,
-        true,
-        false,
-        constructor.isConst,
-      );
-    }
-
-    // make the provisioning listener available for injection
-    _injectables.add(
-      InjectableSummary(getSymbolPath(clazz.thisType), constructorSummary),
-    );
-
-    // find the ProvisionListener interface in the class's interfaces
-    final provisionListenerInterface = clazz.interfaces.firstWhereOrNull((interface) => interface.isProvisionListener);
-
-    // extract the type parameter from the interface
-    LookupKey? typeParameter;
-    if (provisionListenerInterface != null && provisionListenerInterface.typeArguments.isNotEmpty) {
-      typeParameter = LookupKey.fromDartType(provisionListenerInterface.typeArguments.first);
-    }
-
-    _provisionListeners.add(
-      ProvisionListenerSummary(
-        getSymbolPath(clazz.thisType),
-        typeParameter,
-        constructorSummary,
-      ),
-    );
   }
 }
 
@@ -514,13 +425,23 @@ class _FactorySummaryVisitor extends FactoryClassVisitor {
   }
 }
 
+bool _isProvisionListener(Element element) {
+  bool ret = hasProvisionListenerAnnotation(element) ||
+      (element is ConstructorElement && hasProvisionListenerAnnotation(element.enclosingElement3));
+
+  print("Checking isProvisionListener ${element.runtimeType}, "
+      "${element.enclosingElement3?.name} ${element.name}: ${ret}\n");
+  return ret;
+}
+
 class _ProviderSummaryVisitor extends InjectClassVisitor {
   final List<ProviderSummary> _providers = <ProviderSummary>[];
 
   _ProviderSummaryVisitor(super.isForComponent);
 
   @override
-  void visitProvideMethod(MethodElement method, bool singleton, bool asynchronous, {SymbolPath? qualifier}) {
+  void visitProvideMethod(MethodElement method, bool singleton, bool asynchronous,
+      {SymbolPath? qualifier}) {
     if (isForComponent && !method.isAbstract) {
       throw StateError(
         constructMessage(
@@ -545,6 +466,7 @@ class _ProviderSummaryVisitor extends InjectClassVisitor {
     final summary = ProviderSummary(
       method.name,
       ProviderKind.method,
+      _isProvisionListener(method),
       getInjectedType(method.returnType, qualifier: qualifier, isSingleton: singleton),
       dependencies: method.parameters.map((p) {
         if (isForComponent) {
@@ -590,6 +512,7 @@ class _ProviderSummaryVisitor extends InjectClassVisitor {
     final summary = ProviderSummary(
       field.name,
       ProviderKind.getter,
+      _isProvisionListener(field.getter!),
       getInjectedType(returnType, qualifier: qualifier, isSingleton: singleton),
       dependencies: const [],
     );
@@ -627,6 +550,7 @@ ProviderSummary _createConstructorProviderSummary(
   return ProviderSummary(
     element.name,
     ProviderKind.constructor,
+    _isProvisionListener(element),
     getInjectedType(
       returnType,
       isSingleton: isSingleton,
@@ -680,7 +604,8 @@ ProviderSummary _createConstructorProviderSummary(
   );
 }
 
-String _librarySummaryToJson(LibrarySummary library) => const JsonEncoder.withIndent('  ').convert(library.toJson());
+String _librarySummaryToJson(LibrarySummary library) =>
+    const JsonEncoder.withIndent('  ').convert(library.toJson());
 
 String _componentsSummaryToJson(ComponentsSummary components) =>
     const JsonEncoder.withIndent('  ').convert(components.toJson());
@@ -688,5 +613,6 @@ String _componentsSummaryToJson(ComponentsSummary components) =>
 extension _ClassElement on ClassElement {
   /// true if it has no constructor or a default constructor
   bool hasDefaultConstructor() =>
-      constructors.isEmpty || constructors.where((constructor) => !constructor.isDefaultConstructor).isEmpty;
+      constructors.isEmpty ||
+      constructors.where((constructor) => !constructor.isDefaultConstructor).isEmpty;
 }

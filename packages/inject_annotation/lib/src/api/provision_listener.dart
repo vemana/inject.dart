@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart';
+
 import 'annotations.dart';
 
 /// Annotates a class that implements [ProvisionListener].
@@ -70,7 +72,12 @@ import 'annotations.dart';
 ///   }
 /// }
 /// ```
-const provisionListener = ProvisionListener._();
+const provisionListener = ProvisionListenerAnnotation._();
+
+@visibleForTesting
+class ProvisionListenerAnnotation {
+  const ProvisionListenerAnnotation._();
+}
 
 /// Listens for provisioning of objects in the dependency injection system.
 ///
@@ -137,7 +144,7 @@ const provisionListener = ProvisionListener._();
 /// In this example, any object that implements `Disposeable` will be automatically
 /// registered with the `DisposableListener` when it's created, allowing for centralized
 /// resource cleanup.
-interface class ProvisionListener<T> {
+interface class ProvisionListener {
   const ProvisionListener._();
 
   /// Called when an object of type [T] is about to be provisioned by the injector.
@@ -150,7 +157,7 @@ interface class ProvisionListener<T> {
   /// * Post-provision: Call provision() and then do work with the result
   /// * Timing: Measure how long provision() takes to execute
   /// * Registration: Register the provisioned object with other systems
-  void onProvision(ProvisionInvocation<T> provision) {
+  void onProvision(ProvisionInvocation provision) {
     throw UnimplementedError();
   }
 }
@@ -159,7 +166,7 @@ interface class ProvisionListener<T> {
 ///
 /// This object wraps the provisioning process and allows listeners to
 /// control when the actual object creation happens.
-abstract interface class ProvisionInvocation<T> {
+abstract interface class ProvisionInvocation {
   /// Creates and returns the provisioned object.
   ///
   /// The first call to this method will trigger the actual creation of the
@@ -169,5 +176,5 @@ abstract interface class ProvisionInvocation<T> {
   /// 1. Perform pre-provisioning work
   /// 2. Call provision() to create/get the instance
   /// 3. Perform post-provisioning work
-  T provision();
+  Object provision();
 }

@@ -26,6 +26,9 @@ class ProviderSummary {
   /// Provider kind.
   final ProviderKind kind;
 
+  /// Is this provider going to provide a provision listener?
+  final bool isProvisionListener;
+
   /// Type of the instance that will be returned.
   final InjectedType injectedType;
 
@@ -37,12 +40,14 @@ class ProviderSummary {
   factory ProviderSummary(
     String name,
     ProviderKind kind,
+    bool isProvisionListener,
     InjectedType injectedType, {
     Iterable<InjectedType> dependencies = const [],
   }) =>
       ProviderSummary._(
         name,
         kind,
+        isProvisionListener,
         injectedType,
         List<InjectedType>.unmodifiable(dependencies),
       );
@@ -50,6 +55,7 @@ class ProviderSummary {
   const ProviderSummary._(
     this.name,
     this.kind,
+    this.isProvisionListener,
     this.injectedType,
     this.dependencies,
   );

@@ -125,13 +125,9 @@ class ComponentGraph {
   /// Dependencies resolved to concrete providers mapped from key.
   final Map<LookupKey, ResolvedDependency> mergedDependencies;
 
-  /// All provision listeners that were found.
-  final Iterable<ProvisionListenerSummary> provisionListeners;
-
   ComponentGraph._(
     this.includeModules,
     this.providers,
     this.mergedDependencies,
-    this.provisionListeners,
   );
 }

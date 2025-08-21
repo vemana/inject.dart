@@ -14,9 +14,6 @@ class ComponentSummary {
   /// Modules that are assigned to this component.
   final List<SymbolPath> modules;
 
-  /// ProvidionListeners assigned to this component.
-  final List<SymbolPath> provisionListeners;
-
   /// What this component provides.
   final List<ProviderSummary> providers;
 
@@ -26,17 +23,15 @@ class ComponentSummary {
   factory ComponentSummary(
     SymbolPath clazz,
     List<SymbolPath> modules,
-    List<SymbolPath> provisionListeners,
     Iterable<ProviderSummary> providers,
   ) =>
       ComponentSummary._(
         clazz,
         List<SymbolPath>.unmodifiable(modules),
-        List<SymbolPath>.unmodifiable(provisionListeners),
         List<ProviderSummary>.unmodifiable(providers),
       );
 
-  const ComponentSummary._(this.clazz, this.modules, this.provisionListeners, this.providers);
+  const ComponentSummary._(this.clazz, this.modules, this.providers);
 
   factory ComponentSummary.fromJson(Map<String, dynamic> json) => _$ComponentSummaryFromJson(json);
 
